@@ -1,0 +1,9 @@
+.claude
+dictionaries/
+legacy_code/
+venv/
+__pycache__
+*.xlsx
+
+METHODIK_UND_AUSWERTUNG.md:Zone.Identifier
+*.json

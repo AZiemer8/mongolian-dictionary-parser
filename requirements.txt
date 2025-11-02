@@ -1,0 +1,14 @@
+# Kern-Bibliotheken für Datenanalyse
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Visualisierung
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Excel-Unterstützung
+openpyxl>=3.1.0
+
+# Jupyter Notebook Umgebung
+jupyter>=1.0.0
+ipykernel>=6.0.0
