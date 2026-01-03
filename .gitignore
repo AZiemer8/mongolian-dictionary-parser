@@ -4,6 +4,7 @@ legacy_code/
 venv/
 __pycache__
 *.xlsx
-
+old/
 METHODIK_UND_AUSWERTUNG.md:Zone.Identifier
 *.json
+*.png

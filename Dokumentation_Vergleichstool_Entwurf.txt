@@ -1,0 +1,137 @@
+Detaillierte Programmbeschreibung: Mongolian Dictionary Parser & Analyzer
+
+Einleitung und Zielsetzung
+
+Das vorliegende Softwaresystem stellt eine spezialisierte L�sung f�r die digitale Aufbereitung und vergleichende Analyse historischer mehrsprachiger W�rterb�cher dar. Im Zentrum steht die Verarbeitung eines mongolisch-deutsch-russischen W�rterbuchs aus dem Jahr 1835, verfasst von I.J. Schmidt, das als OCR-gescannter Text1 vorliegt. Die prim�re Zielsetzung besteht darin, diese unstrukturierten, fehleranf�lligen OCR-Daten in maschinenlesbare, strukturierte Formate zu �berf�hren und dabei die wissenschaftliche Integrit�t der historischen Sprachdaten zu bewahren.
+
+Das Programm adressiert dabei mehrere zentrale Herausforderungen der digitalen Geisteswissenschaften: die Extraktion von trilingualen Textabschnitten aus verrauschten OCR-Daten, die pr�zise Spracherkennung unter Ber�cksichtigung historischer Orthographien, die Qualit�tsbewertung der extrahierten Eintr�ge sowie die vergleichende lexikographische Analyse �ber verschiedene W�rterbuchquellen hinweg.
+
+Architektur und Systemdesign
+
+Die Softwarearchitektur folgt einem modularen Aufbau mit klar definierten Verantwortlichkeiten. Das System gliedert sich in drei Hauptkomponenten: das Extraktionsmodul f�r OCR-basierte W�rterbuchparsierung, das Vergleichsmodul f�r cross-linguistische Analysen sowie das Orchestrierungsmodul, das den gesamten Analyseworkflow koordiniert.
+
+Die zentrale Steuerung des Systems erfolgt �ber Jupyter Notebooks, die interaktive Datenanalyse erm�glichen. Der Workflow gliedert sich in drei Hauptnotebooks: loading_dictionaries.ipynb f�r das Laden und die Erstanalyse beider W�rterb�cher, evaluate.ipynb f�r die Durchf�hrung des Exact Word Matching, und analye_exact_matches.ipynb f�r die detaillierte Analyse der identifizierten Matches. Diese Orchestrierung gew�hrleistet, dass alle Zwischenergebnisse persistent gespeichert werden und bei Bedarf unabh�ngig voneinander nachvollzogen werden k�nnen.
+
+Typischer Analyseworkflow
+
+Ein vollst�ndiger Analysedurchlauf folgt dieser Sequenz: Zun�chst wird loading_dictionaries.ipynb ge�ffnet und ausgef�hrt, welches beide W�rterb�cher l�dt, das Parsing durchf�hrt und erste Statistiken sowie Visualisierungen zur Datenqualit�t generiert. Anschlie�end wird evaluate.ipynb ausgef�hrt, das den Exact Word Matching-Algorithmus ausf�hrt und die drei JSON-Ausgabedateien schmidt_exact.json, natsagdorj_excat.json und exact_matches.json generiert. Abschlie�end erm�glicht analye_exact_matches.ipynb eine Detailanalyse der identifizierten Matches, statistische Auswertungen sowie die Identifikation von Mustern und Anomalien in den Matching-Ergebnissen.
+
+Das Extraktionsmodul ist zweigeteilt: dictionary_parser.py behandelt das trilinguale mongolische W�rterbuch, w�hrend eb_parser.py auf das zweisprachige deutsche-mongolische Natsagdorj-W�rterbuch spezialisiert ist. Diese Trennung ber�cksichtigt die fundamental unterschiedlichen Strukturen und Anforderungen beider Quellen.
+
+Verarbeitung des mongolisch-deutsch-russischen W�rterbuchs
+
+Die Verarbeitung des historischen W�rterbuchs von 1835 beginnt mit dem Einlesen der OCR-gescannten Textdatei bsb10691089.txt, die aus der Bayerischen Staatsbibliothek stammt. Diese Datei enth�lt 32.479 Eintr�ge, die �ber 572 Seiten verteilt sind und in einem komplexen, dreisprachigen Format vorliegen. Der Parser implementiert einen mehrstufigen Ansatz, der die besonderen Herausforderungen historischer OCR-Texte adressiert.
+
+In der ersten Verarbeitungsstufe erfolgt die Seitenextraktion mittels regul�rer Ausdr�cke, die nach dem charakteristischen Muster der Seitenmarkierungen suchen. Dabei werden die ersten 50 Seiten, die typischerweise Vorwort und Einleitungstext enthalten, systematisch �bersprungen, um sich auf die eigentlichen lexikographischen Eintr�ge zu fokussieren. Diese Filterung basiert auf der empirischen Beobachtung, dass historische W�rterb�cher dieser Epoche �blicherweise umfangreiche Vorreden enthalten, die f�r die lexikographische Analyse nicht relevant sind. Die genaue Seitenzahl wurde in diesem Fall manuell festgelegt. 
+
+Die zweite Stufe befasst sich mit der Korrektur typischer OCR-Fehler. Das MultilineEntryHandler-Modul implementiert Algorithmen zur Rekonstruktion von Eintr�gen, die durch Seitenumbr�che oder Zeilentrennungen artifiziert fragmentiert wurden. Dabei werden Bindestriche am Zeilenende erkannt und die entsprechenden Wortteile zusammengef�hrt. Zus�tzlich werden OCR-Artefakte wie f�lschlicherweise eingef�gte Zeilennummerierungen mittels Musterabgleich identifiziert und entfernt.
+
+Das Kernst�ck der Verarbeitung bildet die trilinguale Spracherkennung, implementiert in der LanguageDetector-Klasse. Diese nutzt Unicode-basierte Zeichenbereichsanalysen, um mongolische, russische und deutsche Textabschnitte zu identifizieren. F�r die mongolische Schrifterkennung werden die korrekten Unicode-Bereiche U+1800 bis U+18AF (Traditional Mongolian) sowie U+11EE0 bis U+11EFF (Mongolian Supplement) herangezogen, wodurch eine pr�zise Unterscheidung von arabischen oder anderen Schriftsystemen gew�hrleistet wird. Die russische Texterkennung ber�cksichtigt nicht nur das moderne kyrillische Alphabet, sondern auch historische Zeichen wie ? (Jat), ? (Fita) und ? (Yzhitsa), die in der vorrevolution�ren russischen Orthographie bis 1918 verwendet wurden. Die deutsche Texterkennung basiert auf einem mehrstufigen Ansatz: zun�chst werden charakteristische deutsche Artikel (der, die, das, ein, eine) identifiziert, anschlie�end werden typische deutsche Nominalendungen (-ung, -heit, -keit, -schaft) sowie Adjektivendungen (-lich, -bar) analysiert.
+
+Der Parser extrahiert f�r jeden Eintrag nicht nur die trilingualen Textkomponenten, sondern erfasst auch umfangreiche Metadaten: die Seitennummer innerhalb des Originaldokuments, eine fortlaufende Eintragsnummer zur eindeutigen Identifikation, die Spaltenposition auf der Seite sowie qualit�tsbezogene Indikatoren. Das System berechnet f�r jeden Eintrag einen Vollst�ndigkeitsindex, der angibt, ob alle drei Sprachen vorhanden sind, und erstellt eine Liste fehlender Sprachkomponenten f�r unvollst�ndige Eintr�ge.
+
+Die EntryValidator-Klasse implementiert einen Qualit�tssicherungsmechanismus, der potenzielle Probleme systematisch identifiziert. Dazu geh�rt die Erkennung von Sprachfehlklassifikationen, beispielsweise wenn kyrillischer Text f�lschlicherweise im deutschen Textfeld erscheint, was auf OCR-Fehler oder Layoutprobleme hinweist. Sehr kurze Eintr�ge (weniger als drei Zeichen) werden als verd�chtig markiert, da sie h�ufig OCR-Artefakte oder fragmentierte Eintr�ge repr�sentieren. Das System f�hrt Buch �ber alle identifizierten Anomalien und stellt diese in detaillierten Analyseberichten zur wissenschaftlichen Bewertung bereit.
+
+Die statistische Auswertung erfasst die Verteilung der Sprachpr�senz �ber alle Eintr�ge hinweg. Von 32.479 verarbeiteten Eintr�gen weisen 100% eine deutsche Komponente auf, was der Rolle des Deutschen als Zielsprache dieser W�rterbuchanalyse entspricht. Die russische Abdeckung betr�gt 43,4% mit 14.086 Eintr�gen, w�hrend die mongolische Abdeckung nur 5,5% erreicht � lediglich 1.777 Eintr�ge enthalten erkennbare mongolische Schriftzeichen. Diese asymmetrische Verteilung reflektiert die besonderen Herausforderungen bei der OCR-Erkennung der traditionellen mongolischen Schrift, die vertikal geschrieben wird und komplexe diakritische Zeichen aufweist.
+
+Die Vollst�ndigkeitsanalyse offenbart, dass nur 1.265 Eintr�ge (3,9%) alle drei Sprachkomponenten enthalten. 13.333 Eintr�ge (41%) sind partiell vollst�ndig mit zwei Sprachen, wobei die Kombination Deutsch-Russisch mit 12.821 Eintr�gen dominiert. 17.881 Eintr�ge (55%) enthalten ausschlie�lich die deutsche Komponente, was auf systematische Schwierigkeiten bei der Extraktion der mongolischen und russischen Textsegmente hindeutet.
+
+Verarbeitung des Natsagdorj-W�rterbuchs
+
+Das Natsagdorj-W�rterbuch stellt eine kontrastierende Datenquelle dar: ein zweisprachiges deutsch-mongolisches W�rterbuch mit 10.159 Eintr�gen, das in einer strukturierteren Form vorliegt. Der spezialisierte EBDictionaryParser nutzt diese regul�rere Struktur f�r eine effizientere Verarbeitung.
+
+Die Eintr�ge weisen drei distinkte Strukturtypen auf. Einfache Eintr�ge (45%) bestehen lediglich aus dem deutschen Lemma ohne weitere Annotationen, beispielsweise "Gedeihen" oder "Gedenken". Eintr�ge mit grammatikalischer Information (47%) f�gen in Klammern spezifizierte grammatikalische Kategorien hinzu: "(r)" markiert maskuline Substantive, "(e)" steht f�r feminine oder Pluralformen, "(s)" indiziert neutrale Genera, w�hrend "(sich)" reflexive Verben kennzeichnet. Mehrzeilige Eintr�ge (8%) erstrecken sich �ber mehrere Zeilen, wobei Fortsetzungszeilen durch charakteristische Merkmale wie kleingeschriebene Anfangsbuchstaben oder einleitende Pr�positionen identifiziert werden. [Hinweis: Die statistischen Angaben in diesem Dokument werden nach Abschluss der OCR-�berarbeitung aktualisiert.]
+
+Der Parser implementiert einen zustandsbasierten Algorithmus, der zwischen Haupteintr�gen und Fortsetzungszeilen unterscheidet. Dabei werden grammatikalische Annotationen mittels regul�rer Ausdr�cke extrahiert und in separaten Datenfeldern gespeichert. Die Strukturerkennung nutzt syntaktische Heuristiken: Zeilen, die mit Kleinbuchstaben oder Pr�positionen wie "�ber", "von" oder "zu" beginnen, werden als Fortsetzungen des vorherigen Eintrags interpretiert.
+
+Die statistische Auswertung erfasst die Verteilung grammatikalischer Kategorien, wobei maskuline Substantive mit 1.673 Eintr�gen, feminine/Plural-Formen mit 1.666 Eintr�gen und neutrale Substantive mit 806 Eintr�gen die h�ufigsten Kategorien bilden. Die durchschnittliche Wortl�nge betr�gt 8,9 Zeichen, mit einer Spannweite von 2 bis 23 Zeichen.
+
+Vergleichsalgorithmus und Cross-Dictionary Analysis
+
+Das Herzst�ck der komparativen Analyse bildet die Funktion find_exact_word_matches() im Modul processing/comparison.py, die zwei W�rterbuch-DataFrames basierend auf ihren deutschen Bedeutungskomponenten systematisch abgleicht. Die Herausforderung besteht darin, semantische �quivalenzen trotz unterschiedlicher Formulierungen, orthographischer Variationen und morphologischer Unterschiede zu identifizieren.
+
+Der GermanTextProcessor implementiert linguistisch informierte Textverarbeitungsalgorithmen. Zun�chst erfolgt eine Stoppwort-Filterung, die hochfrequente, semantisch wenig distinktive Funktionsw�rter entfernt: Artikel (der, die, das, ein, eine), Konjunktionen (und, oder, sowie), Pr�positionen (von, zu, mit, bei) und Auxiliarverben (sein, haben, werden). Diese Reduktion fokussiert die Vergleichsoperation auf die semantisch tragenden Inhaltsw�rter.
+
+Die morphologische Analyse extrahiert Wortst�mme durch regelbasierte Suffixentfernung. Bei Verben werden Infinitivendungen (-en, -eln, -ern), Konjugationsendungen (-st, -t) und Partizipialendungen systematisch abgetrennt. Nominale Derivationssuffixe wie -ung, -heit, -keit und -schaft werden identifiziert und entfernt, um die Grundformen zu rekonstruieren. Bei Adjektiven werden Gradationsmorpheme (-lich, -ig, -isch) sowie Derivationssuffixe (-bar, -haft, -sam) eliminiert. Ein besonderer Algorithmus behandelt Konsonantenverdoppelungen: Das Wort "pl�tten" wird zun�chst zu "pl�tt" reduziert, wobei die Dopplung des 't' als orthographisches Ph�nomen erkannt und weiter zu "pl�t" normalisiert wird.
+
+Der optimierte Vergleichsalgorithmus implementiert einen exakten Wortmengen-Vergleich: F�r jeden Eintrag aus W�rterbuch 1 werden die extrahierten Wortst�mme als Menge dargestellt, ebenso f�r jeden Eintrag aus W�rterbuch 2. Die Schnittmenge dieser Sets wird berechnet, und der �berlappungskoeffizient (Overlap Coefficient) wird als Verh�ltnis der Schnittmengengr��e zur kleineren der beiden Mengen definiert. Ein Schwellwert von 0,7 (70% �berlappung) wird als Kriterium f�r eine positive �bereinstimmung verwendet. Dieser Ansatz ist robust gegen�ber unterschiedlichen Formulierungsl�ngen und fokussiert auf die Kernbedeutung.
+
+Eine kritische Optimierung betrifft das Pre-Processing: Anstatt die Wortstammextraktion f�r jeden einzelnen der potenziell 330 Millionen Vergleiche (32.479 � 10.159) zu wiederholen, werden alle Eintr�ge einmalig vorverarbeitet und die resultierenden Wortmengen in Hash-Maps gespeichert. Diese Strategie reduziert die Komplexit�t von O(n�m�k) auf O(n�m), wobei k die durchschnittliche Anzahl der W�rter pro Eintrag repr�sentiert � in der Praxis eine Beschleunigung um den Faktor 5-10.
+
+Der aktuelle Implementierungsstand des Vergleichsalgorithmus beschr�nkt sich auf das Exact Word Matching, bei dem Wortmengen-�berlappungen mit einem Schwellwert von 0,7 als Matching-Kriterium verwendet werden. Die Funktion calculate_word_similarity() der GermanTextProcessor-Klasse berechnet zus�tzliche �hnlichkeitsmetriken wie Jaccard-Similarity und String-Similarity mittels SequenceMatcher, diese dienen jedoch ausschlie�lich als erg�nzende Qualit�tsindikatoren f�r bereits identifizierte Exact Matches und werden nicht zur Identifikation neuer Match-Kandidaten herangezogen.
+
+[Vergleichsergebnisse werden nach �berarbeitung des OCR nachgereicht]
+
+Datenstrukturen und Persistierung
+
+Das System definiert pr�zise Datenstrukturen mittels Python-Dataclasses, die sowohl die In-Memory-Repr�sentation als auch die Serialisierungsformate determinieren. Die DictionaryEntry-Klasse f�r das mongolische W�rterbuch umfasst Felder f�r die drei Sprachkomponenten (mongolian, german, russian), Positionsmetadaten (page_number, entry_number, column_position) sowie Qualit�tsindikatoren (is_complete, missing_languages). Die EBDictionaryEntry-Klasse f�r das Natsagdorj-W�rterbuch spezifiziert Felder f�r das deutsche Lemma (german_word), grammatikalische Annotationen (grammatical_info), Strukturinformationen (is_multiline, continuation_lines) sowie Typklassifikationen (entry_type).
+
+Die Persistierung erfolgt aktuell ausschlie�lich im JSON-Format, wobei drei Hauptdateien generiert werden: schmidt_exact.json enth�lt das Schmidt-W�rterbuch mit Match-Status-Flag, natsagdorj_excat.json das Natsagdorj-W�rterbuch mit Match-Status-Flag, und exact_matches.json die vollst�ndigen Match-Mappings mit allen berechneten Metriken. Die hierarchische Struktur von JSON bildet verschachtelte Datenstrukturen wie Listen fehlender Sprachen oder Fortsetzungszeilen nat�rlich ab, und die Verwendung von Unicode-Escape-Sequenzen gew�hrleistet die korrekte Darstellung mongolischer und russischer Schriftzeichen �ber verschiedene Systemumgebungen hinweg. Die Parser-Klassen DictionaryParser und EBDictionaryParser bieten zwar Methoden f�r CSV-Export mittels save_to_csv() und Textberichte mittels generate_detailed_report(), diese werden im aktuellen Workflow jedoch nicht aufgerufen, ebenso ist keine SQLite-Datenbankintegration implementiert.
+
+Performanz-Optimierungen und Skalierbarkeit
+
+Die Entwicklung des Systems durchlief mehrere Optimierungsiterationen, die die Verarbeitungszeit von urspr�nglich �ber 15 Minuten auf unter 60 Sekunden reduzierten. Die wesentlichen Optimierungsstrategien umfassen algorithmische Verbesserungen, Datenstruktur-Optimierungen und selektive Funktionsdeaktivierung.
+
+Die wichtigste algorithmische Verbesserung betrifft die Vermeidung redundanter Berechnungen durch Pre-Processing. Die urspr�ngliche Implementierung f�hrte die Wortstammextraktion f�r jeden Eintrag bei jedem einzelnen Vergleich durch, was bei 330 Millionen Vergleichen zu entsprechend vielen Extraktionsoperationen f�hrte. Die optimierte Version berechnet alle Wortstamm-Sets einmalig vor Beginn der Vergleichsoperationen und speichert sie in Hash-Maps mit O(1) Zugriffszeit. Dies reduziert die Komplexit�t der Extraktionsoperationen von O(n�m) auf O(n+m).
+
+Die zweite Optimierung betrifft die Fortschrittsanzeige: Anstatt bei jedem verarbeiteten Eintrag eine Konsolenausgabe zu generieren (was I/O-Overhead verursacht), erfolgt die Ausgabe nur in regelm��igen Intervallen. Dies reduziert die Anzahl der Ausgabeoperationen erheblich, ohne die Benutzerinformation wesentlich zu beeintr�chtigen.
+
+Logging und Prozess-Dokumentation
+
+Das Vergleichsmodul implementiert ein detailliertes Logging-System, das sowohl File-Logs als auch Console-Ausgaben generiert. Logs werden automatisch im logs/-Verzeichnis mit Zeitstempel abgelegt (Format: comparison_YYYYMMDD_HHMMSS.log) und dokumentieren den gesamten Matching-Prozess. Die File-Handler protokollieren auf DEBUG-Level alle technischen Details inklusive Preprocessing-Statistiken, Fortschritt w�hrend der Vergleichsoperationen und identifizierte Probleme, w�hrend Console-Handler auf INFO-Level arbeiten und prim�r nutzerorientierte Statusmeldungen ausgeben. Dieses mehrstufige Logging erm�glicht sowohl die interaktive �berwachung w�hrend der Ausf�hrung als auch die nachtr�gliche Analyse des Verarbeitungsprozesses f�r wissenschaftliche Dokumentation und Fehlerdiagnose.
+
+Fehlerbehandlung und Datenqualit�t
+
+Das System implementiert mehrschichtige Mechanismen zur Identifikation und Behandlung problematischer Daten. Die erste Ebene bildet die syntaktische Validierung: Jeder Eintrag wird auf das Vorhandensein nicht-leerer Textkomponenten gepr�ft. Eintr�ge, die in allen drei Sprachfeldern leer sind, werden verworfen und nicht in die Ausgabedateien aufgenommen.
+
+Die zweite Ebene ist die semantische Validierung mittels Spracherkennung. Das System pr�ft, ob die im deutschen Feld gespeicherten Texte tats�chlich deutsche Charakteristika aufweisen oder ob kyrillische oder andere Schriftsysteme pr�sent sind. Solche Inkonsistenzen werden als Warnungen markiert und in den Qualit�tsberichten dokumentiert. Die Eintr�ge werden dennoch beibehalten, um Informationsverlust zu vermeiden � die Entscheidung �ber den Umgang mit inkonsistenten Daten liegt beim Anwender.
+
+Die dritte Ebene umfasst heuristische Qualit�tsindikatoren. Sehr kurze Eintr�ge (unter drei Zeichen) werden als verd�chtig markiert, da legitime W�rter dieser L�nge im Deutschen selten sind und solche Eintr�ge h�ufig OCR-Fragmente oder Formatierungsartefakte darstellen. Das System z�hlt und kategorisiert solche Anomalien, ohne sie automatisch zu entfernen.
+
+Die vierte Ebene bildet die statistische Analyse auf Korpusebene. Extreme Abweichungen von erwarteten Verteilungen � beispielsweise wenn auf einer Seite pl�tzlich keine mongolischen Schriftzeichen mehr erscheinen, obwohl vorherige Seiten konsistent solche enthielten � werden als potenzielle systematische Probleme in den OCR-Daten identifiziert und rapportiert.
+
+Alle identifizierten Qualit�tsprobleme werden in den Analyseberichten mit konkreten Beispielen dokumentiert. F�r jedes Problem wird die Eintragsnummer, die Seitenzahl, der betroffene Text und eine Beschreibung des Problems ausgegeben. Dies erm�glicht manuelle Stichprobenpr�fungen und iterative Verbesserungen der Extraktionsalgorithmen.
+
+Anwendungsszenarien und wissenschaftlicher Nutzen
+
+Das System adressiert mehrere Anwendungsdom�nen in den digitalen Geisteswissenschaften. In der historischen Lexikographie erm�glicht es die quantitative Analyse der Abdeckung und Struktur historischer W�rterb�cher. Forscher k�nnen systematisch untersuchen, welche Wortsch�tze in verschiedenen lexikographischen Werken erfasst wurden, wie vollst�ndig die �bersetzungen sind und welche L�cken existieren.
+
+F�r die vergleichende Sprachwissenschaft liefert das System empirische Daten �ber die lexikalische �berlappung zwischen verschiedenen Sprachpaaren. Die Matching-Statistiken offenbaren, welche deutschen W�rter konsistent �ber verschiedene Quellen hinweg mit mongolischen oder russischen �quivalenten assoziiert werden und wo Diskrepanzen auftreten.
+
+
+F�r die Digitalisierung kulturellen Erbes demonstriert das Projekt Best Practices f�r die Transformation historischer Textdokumente in strukturierte, nachnutzbare digitale Ressourcen. Die Methodologie � spezialisierte Spracherkennung, OCR-Fehlerkorrektur, Qualit�tssicherung, multiple Ausgabeformate � ist auf andere historische Textkorpora �bertragbar.
+
+Die generierten Datenbest�nde haben Potenzial f�r die Integration in umfassendere lexikographische Infrastrukturen. Die JSON-Formate sind kompatibel mit modernen W�rterbuch-APIs und k�nnen in webbasierte lexikographische Informationssysteme integriert werden.
+
+Technische Implementierung und Abh�ngigkeiten
+
+Das System ist in Python 3.12+ implementiert und nutzt externe wissenschaftliche Bibliotheken f�r Datenanalyse und Visualisierung. F�r DataFrame-Operationen und numerische Berechnungen werden pandas und numpy eingesetzt, w�hrend matplotlib und seaborn statistische Visualisierungen erm�glichen. Die interaktive Notebook-Umgebung basiert auf jupyter und ipykernel, Excel-Kompatibilit�t wird durch openpyxl gew�hrleistet. Die Parser-Module dictionary_parser.py und eb_parser.py sowie das Comparison-Modul nutzen ausschlie�lich Python-Standardbibliotheken wie re f�r regul�re Ausdr�cke, json und csv f�r Datenserialisierung sowie dataclasses zur strukturierten Datenrepr�sentation, w�hrend die Analyse-Notebooks auf das wissenschaftliche Python-�kosystem aufbauen.
+
+Die Architektur vermeidet bewusst schwere maschinelles Lernen-Frameworks wie TensorFlow oder PyTorch, da regelbasierte Ans�tze f�r die vorliegenden Strukturerkennungsaufgaben ausreichend sind und die Reproduzierbarkeit sowie Interpretierbarkeit erh�hen. Die Verzicht auf externe NLP-Bibliotheken wie spaCy oder NLTK reduziert die Komplexit�t der Deployment-Umgebung und Versionskonflikte.
+
+Limitationen und zuk�nftige Erweiterungen
+
+Das System weist mehrere Limitationen auf, die Ansatzpunkte f�r zuk�nftige Verbesserungen bieten. Die niedrige Erkennungsrate mongolischer Schriftzeichen (5,5%) reflektiert fundamentale Herausforderungen bei der OCR-Verarbeitung vertikaler Schriftsysteme. Zuk�nftige Versionen k�nnten spezialisierte OCR-Engines f�r mongolische Schrift integrieren oder maschinelles Lernen f�r die Zeichenerkennung einsetzen.
+
+Die Sprachklassifikation basiert auf heuristischen Regeln, die zwar f�r die vorliegenden Daten gut funktionieren, aber nicht auf beliebige Texte generalisieren. Eine Integration trainierter Sprachklassifikatoren k�nnte die Robustheit erh�hen. Die morphologische Analyse ist auf einfache Suffixentfernung beschr�nkt und behandelt keine Pr�fixe, Infixe oder unregelm��ige Formen. Fortgeschrittenere Stemming-Algorithmen oder lemmatisierungsbasierte Ans�tze k�nnten pr�zisere Wortstammextraktion erm�glichen.
+
+Der Vergleichsalgorithmus operiert ausschlie�lich auf der lexikalischen Ebene und ignoriert semantische Relationen wie Synonymie, Hyperonymie oder Polysemie. Die Integration von Wortembeddings oder lexikalischen Datenbanken wie WordNet k�nnte semantisch informiertere Matches identifizieren. Die Parallelisierung der Vergleichsoperationen mittels Multiprocessing k�nnte die Verarbeitungsgeschwindigkeit weiter steigern, insbesondere auf Mehrkernsystemen.
+
+Die Benutzeroberfl�che erfolgt �ber Jupyter Notebooks, was grundlegende Python-Kenntnisse erfordert. Eine webbasierte graphische Benutzeroberfl�che k�nnte die Zug�nglichkeit f�r nicht-technische Wissenschaftler weiter erh�hen. Die Integration zus�tzlicher Visualisierungswerkzeugen f�r die statistische Analyse � Histogramme der Wortl�ngenverteilungen, Heatmaps der Sprachabdeckung �ber Seiten hinweg, Netzwerkgraphen der lexikalischen �berlappungen � k�nnte explorative Datenanalyse erleichtern.
+
+Reproduzierbarkeit und wissenschaftliche Dokumentation
+
+Die wissenschaftliche Reproduzierbarkeit wird durch mehrere Mechanismen gew�hrleistet: Alle verwendeten Algorithmen sind deterministisch und regelbasiert, wodurch identische Eingaben konsistent zu identischen Ergebnissen f�hren. Die vollst�ndigen Logs im logs/-Verzeichnis dokumentieren jeden Verarbeitungsschritt chronologisch mit Zeitstempeln, Zwischenergebnissen und identifizierten Problemen. Die Ausgabe-JSON-Dateien enthalten s�mtliche Metadaten inklusive Confidence Scores, verwendeter Metriken (overlap_ratio, jaccard_similarity, string_similarity) und gemeinsamer Wortmengen, sodass jedes Match nachvollzogen werden kann. Die requirements.txt spezifiziert exakte Versionsnummern aller externen Abh�ngigkeiten zur Vermeidung von Versionsinkompatibilit�ten. Der modulare Code ist dokumentiert und kann unabh�ngig von den Notebooks durch direkten Import der Parser- und Comparison-Module ausgef�hrt werden, was automatisierte Batch-Verarbeitung oder Integration in andere Workflows erm�glicht. Diese Dokumentationsebenen sichern die langfristige Nachvollziehbarkeit und erm�glichen die kritische �berpr�fung der Ergebnisse durch Dritte.
+
+Fazit und Bedeutung
+
+Das Mongolian Dictionary Parser & Analyzer-System demonstriert, wie spezialisierte softwaretechnische L�sungen komplexe geisteswissenschaftliche Forschungsfragen operationalisieren k�nnen. Durch die Transformation historischer, unstrukturierter lexikographischer Ressourcen in maschinenlesbare, qualit�tsvalidierte Datenbest�nde erm�glicht das System quantitative Analysen, die mit manuellen Methoden impraktikabel w�ren. Die systematische Verarbeitung von �ber 40.000 W�rterbucheintr�gen, die pr�zise trilinguale Spracherkennung, die umfassende Qualit�tsbewertung und der optimierte Cross-Dictionary-Vergleich stellen methodische Beitr�ge zur digitalen Lexikographie dar, die �ber das spezifische Anwendungsszenario hinaus Relevanz besitzen.
+1 Der Text wurde �ber aus dem Digitalisat des W�rterbuchs an der BSB M�nchen unter https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb10691089-1 mittels von der BSB M�nchen angebotenen OCR-Pipeline (XY) am 12.07.2025 erstellt.
+---------------
+
+------------------------------------------------------------
+
+---------------
+
+------------------------------------------------------------
+
