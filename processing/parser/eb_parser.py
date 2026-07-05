@@ -10,6 +10,7 @@ import csv
 from typing import List, Optional, Dict
 from dataclasses import dataclass, asdict, field
 from pathlib import Path
+import pandas as pd
 
 
 @dataclass
@@ -31,7 +32,7 @@ class EBDictionaryParser:
         self.entries: List[EBDictionaryEntry] = []
         
     def parse_file(self) -> List[EBDictionaryEntry]:
-        """Parse the EB dictionary file"""
+        """Parse the EB dictionary file and returns Dataframe with entries"""
         with open(self.filename, 'r', encoding='utf-8') as file:
             lines = file.readlines()
         
@@ -63,8 +64,20 @@ class EBDictionaryParser:
         # Don't forget the last entry
         if current_entry:
             self.entries.append(current_entry)
-        
-        return self.entries
+
+        self.entry_df = pd.DataFrame([
+            {
+                'german_word': e.german_word,
+                'grammatical_info': e.grammatical_info,
+                'line_number': e.line_number,
+                'is_multiline': e.is_multiline,
+                'entry_type': e.entry_type,
+                'continuation_lines': ' | '.join(e.continuation_lines) if e.continuation_lines else ''
+            }
+            for e in self.entries
+        ])
+
+        return self.entry_df
     
     def _is_continuation_line(self, line: str) -> bool:
         """Check if line is continuation of previous entry"""

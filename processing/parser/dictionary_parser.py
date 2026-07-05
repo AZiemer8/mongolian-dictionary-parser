@@ -9,6 +9,7 @@ import json
 import csv
 from typing import List, Optional
 from dataclasses import dataclass, asdict, field
+import pandas as pd
 
 
 @dataclass
@@ -139,7 +140,7 @@ class DictionaryParser:
         self.validator = EntryValidator()
         
     def parse_file(self) -> List[DictionaryEntry]:
-        """Parse the dictionary file and extract entries"""
+        """Parse the dictionary file and extract entries and returns Dataframe with entries"""
         with open(self.filename, 'r', encoding='utf-8') as file:
             content = file.read()
         
@@ -163,8 +164,20 @@ class DictionaryParser:
                     entry_counter += 1
                     entry.entry_number = entry_counter
                     self.entries.append(entry)
-        
-        return self.entries
+
+        self.entry_df = pd.DataFrame([
+            {
+                'mongolian': e.mongolian,
+                'german': e.german,
+                'russian': e.russian,
+                'page_number': e.page_number,
+                'entry_number': e.entry_number,
+                'is_complete': e.is_complete,
+                'missing_languages': ','.join(e.missing_languages) if e.missing_languages else ''
+            }
+            for e in self.entries
+        ])        
+        return self.entry_df
     
     def _extract_entries_from_page(self, page_content: str, page_num: int) -> List[DictionaryEntry]:
         """Extract dictionary entries from a single page with enhanced processing"""

@@ -36,14 +36,14 @@ def setup_logger(log_file: str = None) -> logging.Logger:
 
     # Create logger
     logger = logging.getLogger('dictionary_comparison')
-    logger.setLevel(logging.DEBUG)
+    logger.setLevel(logging.INFO)
 
     # Remove existing handlers to avoid duplicates
     logger.handlers.clear()
 
     # File handler (detailed logging)
     file_handler = logging.FileHandler(log_file, encoding='utf-8')
-    file_handler.setLevel(logging.DEBUG)
+    file_handler.setLevel(logging.INFO)
     file_formatter = logging.Formatter(
         '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
         datefmt='%Y-%m-%d %H:%M:%S'

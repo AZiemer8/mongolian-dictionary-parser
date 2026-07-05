@@ -1,10 +1,28 @@
-.claude
+# Claude Code
+.claude/
+
+# Data files (too large for GitHub)
 dictionaries/
-legacy_code/
-venv/
-__pycache__
-*.xlsx
-old/
-METHODIK_UND_AUSWERTUNG.md:Zone.Identifier
 *.json
+*.xlsx
 *.png
+
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Legacy/temporary
+legacy_code/
+old/
+logs/
+*_executed.ipynb
+
+# OS files
+.DS_Store
+*.Zone.Identifier
+Thumbs.db
+
+# Word/HTML exports
+*.docx
+*.html
